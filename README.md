@@ -1,68 +1,127 @@
 # QX-Rules
 
-我自用的 Quantumult X 去广告规则。不跟上游同步、不参与 PR，只保证自己设备上能用。
+我自用的 Quantumult X 去广告规则，一个 App 一份，各自独立引用。不跟上游同步，以能用为准。
 
-目前五个 App：**彩云天气 / 淘宝 / 京东 / 什么值得买 / 拼多多**。
-
-## 一、懒人版（推荐）：两条引用全开
-
-圈 X 里加两条引用，重载配置，完事。
-
-| 类型 | 在哪加 | 地址 |
+| App | 规则文件 | 圈 X 里添加在 |
 |---|---|---|
-| 重写 | 重写 → 引用 | `https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.rewrite.conf` |
-| 分流 | 分流 → 引用 | `https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.filter.conf` |
+| 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 |
+| 淘宝 | `Taobao/Taobao.qx.conf` | 重写 → 引用 |
+| 京东 | `JD/JDPure.qx.conf` | 重写 → 引用 |
+| 什么值得买 | `SMZDM/SMZDM.qx.conf` | 重写 → 引用 |
+| 拼多多 | `PDD/PDDPure.qx.conf` + `PDD/PDDPure.qx.filter.conf` | 重写 / 分流 → 引用 |
+| 可选：一条全开 | `lazy.rewrite.conf` + `lazy.filter.conf` | 重写 / 分流 → 引用 |
 
-- `lazy.rewrite.conf`：75 条重写，按 App 分成五段，每段前有 `════` 分隔注释。想临时关掉某个 App，把那一段删掉再重载即可。
-- `lazy.filter.conf`：99 条域名/IP 规则（reject 广告域、放行必须直连的域）。缺了它也能去广告，只是开屏、统计上报这类域名层拦不到。
+---
 
-raw 域名在国内经常抽风，拉不下来时可以改用 jsDelivr 镜像（把 `raw.githubusercontent.com/` 换成 `cdn.jsdelivr.net/gh/`，`/main/` 换成 `@main/`）。
+## 一、彩云天气（圈X）
 
-## 二、分模块（想单独控制时用）
+- 规则：`CaiYun.qx.conf`
+- 脚本：`CaiYun/caiyun-ad-clean.js`（在 `lt11422/Surge-Modules`，不用管，QX 会自己拉）
 
-五个 App 的独立配置仍在 `lt11422/Surge-Modules` 里，本仓目前只放懒人汇总，避免两处维护两套规则。需要拆的时候说一声，我搬过来。
+圈 X 里「重写 → 引用」添加：
 
-## 三、各模块说明
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
+```
 
-### 彩云天气
-脚本 `CaiYun/caiyun-ad-clean.js`。去会员引导卡、首页运营位、AI 语音推广、底栏小助手、我的→工具箱、图片/地图页 AD 卡位、cypage 弹窗、消息中心广告、发现页轮播与活动、信息流。
+去掉了：会员引导卡（`guide_svip`/`invite_svip`）、首页运营位、AI 语音推广、底栏「小助手」、我的→工具箱、图片/地图页 AD 卡位、cypage 弹窗、消息中心广告、发现页轮播与活动、信息流（`clearFeeds`）、开屏 `ad.cyapi.cn/v2/req`。
 
-开屏广告靠 `ad.cyapi.cn/v2/req` 的 reject-dict，v4 之后加上的，实测该版本不一定还会请求。
+> 不包含「解锁 VIP」：那类做法是把别账号的 token 写死进 `authorization` 冒充会员，过不了服务端校验（云图、潮汐会直接失败）。
 
-> 不包含「解锁 VIP」：那类做法是把别人账号的 token 写死进 `authorization` 冒充会员，既违规也过不了服务端校验（云图、潮汐这些接口会直接失败）。
+---
 
-### 淘宝
-非脚本，纯规则。29 条 URL 重写 + 37 条分流域名，合了 `fmz200/wool_scripts` 与 `xingjiu29/Taobao` 两边能用的部分：
+## 二、淘宝（圈X）
 
-- 开屏：`amdc.mobileDispatch` 拦下发（正则带任意 IP 分支，淘宝每次启动换 IP，写死会漏）
-- 弹层/浮层：poplayer、社交弹窗、商详浮条、首页弹窗、投放弹窗
-- mtop 广告位：advertisementservice、etao_advertise、tao_splash、idle.home.welcome 等
-- 菜鸟驿站：横幅、悬浮球、身份码页引流条
+- 规则：`Taobao/Taobao.qx.conf`（纯规则，无脚本）
 
-**做不到的**：「我的」页领券卡、首页金刚区、信息流卡片、商详促销词条、下单页顺手买。这些要改 JSON 字段，而淘宝页面接口走 TNet/XQUIC 私有协议，圈 X 看不见明文，重写根本不会触发。领域层只能拦域名，拦了整页就废。
+圈 X 里「重写 → 引用」添加：
 
-### 京东
-依赖上游 `Hey-sayiwanna/JD/JDPure.v20.js`（版本化文件名，地址稳定）。本仓的定制：
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/Taobao/Taobao.qx.conf
+```
 
-- `JD/JDPure.homekeep.js`：接管 `welcomeHome`，首页只删广告楼层，图标排/金刚区/活动卡片/分类栏都保留
-- 秒送页原样：`hours_home` / `hours_feeds_*` 不交给脚本，楼层、横幅、顶部图标、常点标签全保留
+去掉了：开屏下发（`amdc.mobileDispatch`，正则带任意 IP 分支）、弹层浮层（poplayer / 社交弹窗 / 商详浮条 / 首页弹窗）、mtop 广告位（advertisementservice / etao_advertise / tao_splash / idle.home.welcome 等）、菜鸟驿站一整套。
+
+> 做不到的：「我的」页领券卡、首页金刚区、信息流卡片、商详促销词条、下单页顺手买。这些要改 JSON 字段，而淘宝页面接口走 TNet/XQUIC 私有协议，圈 X 看不到明文，重写不会触发。
+
+---
+
+## 三、京东（圈X）
+
+- 规则：`JD/JDPure.qx.conf`
+- 脚本：`JD/JDPure.v20.js`（上游 Hey-sayiwanna，版本化文件名，地址稳定）+ `JD/JDPure.homekeep.js`（本仓定制）
+
+圈 X 里「重写 → 引用」添加：
+
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/JD/JDPure.qx.conf
+```
+
+本 fork 的定制：
+
+- **首页不精简**：`welcomeHome` 交给 `JDPure.homekeep.js`，只删广告楼层，图标排 / 金刚区 / 活动卡片 / 分类栏都保留；想要「新品」tab 就去 App 内「去广告设置」打开对应开关。
+- **秒送原样**：`hours_home` / `hours_feeds_*` 不交给脚本，楼层、横幅、顶部图标、常点标签全保留。
 
 去广告开关在 App 内：京东「我的 → 设置 → 去广告设置」。
 
-### 什么值得买
-脚本 `SMZDM/smzdm-feed-ad-clean.js`。信息流广告、首页卡片、搜索热榜、悬浮气泡等。
+---
 
-### 拼多多
-依赖上游 `PDD/PDDPure.v13.js`，`PDD/PDDPure.homekeep.js` 保留首页楼层。大量 IP 直拦规则逼它不走私有通道。
+## 四、什么值得买（圈X）
 
-## 四、注意事项
+- 规则：`SMZDM/SMZDM.qx.conf`
+- 脚本：`SMZDM/smzdm-feed-ad-clean.js`（在 `lt11422/Surge-Modules`）
 
-1. 圈 X 的 `[filter_local]` 里只认 `reject` / `direct` / 节点名。写 `reject-200`、`reject-dict` 会被当策略名，自动生一个同名空策略组（功能不影响，看着难受就删）。`reject-*` 系列只在 `[rewrite_local]` 成立。
-2. `url reject` 和 `url reject-dict` 的区别：前者让请求失败（适合素材、上报、下发通道），后者返回合法空 JSON `{}`（适合数据结构，App 不会走错误分支）。
-3. 证书里要有各模块 `mitm` 段列出的 hostname，否则 HTTPS 解密不了，规则看上去配了其实不生效。
-4. 京东/淘宝这类 App 大版本更新后，接口名和楼层结构会变，本仓不做跟进承诺，以能用为准。
+圈 X 里「重写 → 引用」添加：
 
-## 五、更新日志
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/SMZDM/SMZDM.qx.conf
+```
+
+去掉了：穿山甲 / 欢效 / roiplusad / 广点通等广告 SDK 整域丢弃；首页、好价、搜索按 `adx_template` 清信息流广告；搜索热榜、悬浮气泡、AI 头像开关。
+
+---
+
+## 五、拼多多（圈X）
+
+- 规则：`PDD/PDDPure.qx.conf`（重写）+ `PDD/PDDPure.qx.filter.conf`（分流）
+- 脚本：`PDD/PDDPure.v13.js`（上游）+ `PDD/PDDPure.homekeep.js`（本仓定制，保留首页楼层）
+
+圈 X 里「重写 → 引用」添加：
+
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.conf
+```
+
+再在「分流 → 引用」添加：
+
+```
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.filter.conf
+```
+
+去掉了：开屏 splash、弹窗浮层、直播红点、各类 IP 直拦规则逼它不走私有通道；首页楼层保留（homekeep）。
+
+---
+
+## 附：想一条引用全开
+
+不想挂五六条的话，这两份是同一批规则的汇总版（内容逐行一致，只是合并成一份）：
+
+- 重写：`https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.rewrite.conf`
+- 分流：`https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.filter.conf`
+
+代价是粒度变粗，只能按段（App）整段删。
+
+---
+
+## 注意事项
+
+1. 圈 X 的 `[filter_local]` 里只认 `reject` / `direct` / 节点名。写 `reject-200`、`reject-dict` 会被当策略名，自动生一个同名空策略组（不影响功能）。`reject-*` 系列只在 `[rewrite_local]` 成立。
+2. `url reject` 让请求失败（适合素材、上报、下发），`url reject-dict` 返回合法空 JSON `{}`（适合数据结构，App 不走错误分支）。
+3. 证书里要有各模块 `mitm` 段列出的 hostname，否则 HTTPS 解不开，规则看着配了但不生效。
+4. `raw.githubusercontent.com` 国内经常抽风，拉不到时把 `raw.githubusercontent.com/` 换成 `cdn.jsdelivr.net/gh/`，`/main/` 换成 `@main/`。
+5. 重写文件里的 `[filter_local]` 段不一定被 QX 的「重写引用」吃下；域名层没生效的话，把对应行贴到「分流 → 本地」即可。
+
+## 更新日志
 
 ### 2026-12-18
-- 建仓。汇总彩云 v4、淘宝合并版、京东 v20（含秒送原样与首页不精简）、什么值得买、拼多多。
+- 建仓。彩云 v4 / 淘宝合并版 / 京东 v20（秒送原样 + 首页不精简）/ 什么值得买 / 拼多多，各一份独立 conf，外加一份懒人汇总。
