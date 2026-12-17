@@ -1,6 +1,6 @@
 # QX-Rules
 
-自用的 Quantumult X（圈 X）去广告重写规则与脚本，每个 App 一份 conf，自己写的脚本就在本仓。
+自用的 Quantumult X（圈 X）去广告重写规则与脚本。全部 conf 放在仓库根目录，脚本放各自的 App 文件夹。
 
 只做两件事：把推广、广告、上报干掉；不伪造会员、不改 VIP 状态、不解锁付费内容。
 
@@ -8,20 +8,20 @@
 
 ## 一、总表
 
-| App | 规则文件 | 添加位置 |
-|---|---|---|
-| 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 |
-| 淘宝 | `Taobao/Taobao.qx.conf` | 重写 → 引用 |
-| 京东 | `JD/JDPure.qx.conf` | 重写 → 引用 |
-| 什么值得买 | `SMZDM/SMZDM.qx.conf` | 重写 → 引用 |
-| 拼多多 | `PDD/PDDPure.qx.conf`（重写）+ `PDD/PDDPure.qx.filter.conf`（分流） | 重写 → 引用 / 分流 → 引用 |
-| 高德地图 | `Amap/AmapPure.qx.conf` | 重写 → 引用 |
+| App | 规则文件（根目录） | 添加位置 | 脚本 |
+|---|---|---|---|
+| 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 | `CaiYun/caiyun-ad-clean.js` |
+| 淘宝 | `Taobao.qx.conf` | 重写 → 引用 | 无（纯规则） |
+| 京东 | `JDPure.qx.conf` | 重写 → 引用 | `JD/JDPure.homekeep.js` + 上游 v20 |
+| 什么值得买 | `SMZDM.qx.conf` | 重写 → 引用 | `SMZDM/smzdm-feed-ad-clean.js` |
+| 拼多多 | `PDDPure.qx.conf` + `PDDPure.qx.filter.conf` | 重写 / 分流 → 引用 | `PDD/PDDPure.homekeep.js` + 上游 v13 |
+| 高德地图 | `AmapPure.qx.conf` | 重写 → 引用 | 上游 `Amap/AmapPure.v6.js` |
 
-自己写的脚本（caiyun / JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
+自己写的 4 个脚本（caiyun / JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
 
 ---
 
-## 二、彩云天气（圈 X）
+## 二、彩云天气
 
 - 规则：`CaiYun.qx.conf`；脚本：`CaiYun/caiyun-ad-clean.js`
 - 重写 → 引用添加：
@@ -36,13 +36,13 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 
 ---
 
-## 三、淘宝（圈 X）
+## 三、淘宝
 
-- 规则：`Taobao/Taobao.qx.conf`（纯规则，无脚本）
+- 规则：`Taobao.qx.conf`（纯规则，无脚本）
 - 重写 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/Taobao/Taobao.qx.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/Taobao.qx.conf
 ```
 
 内容：37 条域名层拦截（fmz200 的 32 条 + 杏九 Surge 版里 QX 能表达的部分）+ 29 条 url 重写（开屏、弹窗、首页金刚区、信息流、消息页 AI 助手、购物车瀑布流、我的页、搜索页、商详页、下单确认、闪购、菜鸟驿站、订单/支付页）。
@@ -51,13 +51,13 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/Taobao/Taobao.qx.conf
 
 ---
 
-## 四、京东（圈 X）
+## 四、京东
 
-- 规则：`JD/JDPure.qx.conf`；脚本：`JD/JDPure.homekeep.js`（本仓）+ 上游 `JDPure.v20.js`
+- 规则：`JDPure.qx.conf`；脚本：`JD/JDPure.homekeep.js`（本仓）+ 上游 `JDPure.v20.js`
 - 重写 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/JD/JDPure.qx.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/JDPure.qx.conf
 ```
 
 去掉了：开屏、弹窗/引导气泡/底栏角标/搜索框推广词、曝光与监控上报、HTTPDNS、刷视频活动页。
@@ -66,13 +66,13 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/JD/JDPure.qx.conf
 
 ---
 
-## 五、什么值得买（圈 X）
+## 五、什么值得买
 
-- 规则：`SMZDM/SMZDM.qx.conf`；脚本：`SMZDM/smzdm-feed-ad-clean.js`
+- 规则：`SMZDM.qx.conf`；脚本：`SMZDM/smzdm-feed-ad-clean.js`
 - 重写 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/SMZDM/SMZDM.qx.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/SMZDM.qx.conf
 ```
 
 去掉了：信息流广告位（adx_template）、首页焦点图与天天领红包、好价页神价四宫格/券 banner/红包条/三标签、搜索页红包卡片、我的页新人福利与 banner、开屏、悬浮窗与挂件、发布页气泡、顶部「AI 小值」头像入口。
@@ -81,20 +81,20 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/SMZDM/SMZDM.qx.conf
 
 ---
 
-## 六、拼多多（圈 X）
+## 六、拼多多
 
-- 重写：`PDD/PDDPure.qx.conf`（11 条）；分流：`PDD/PDDPure.qx.filter.conf`（29 个 host + 5 条 ip-cidr + 5 条直连）
+- 重写：`PDDPure.qx.conf`（11 条）；分流：`PDDPure.qx.filter.conf`（29 个 host + 5 条 ip-cidr + 5 条直连）
 - 脚本：`PDD/PDDPure.homekeep.js`（本仓）+ 上游 `PDDPure.v13.js`
 - 重写 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDDPure.qx.conf
 ```
 
 - 分流 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.filter.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDDPure.qx.filter.conf
 ```
 
 去掉了：开屏 splash、网页浮层弹窗、搜索热词、聊天/订单/收藏页底部推荐、商品页弹窗横幅、全屏弹窗层、悬浮领券条、多多视频红点。首页只删广告楼层与搜索框推广词，底栏 tab、金刚区、分类栏、模块顺序、皮肤都保留。
@@ -103,13 +103,13 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.filter.co
 
 ---
 
-## 七、高德地图（圈 X）
+## 七、高德地图
 
-- 规则：`Amap/AmapPure.qx.conf`；脚本：上游 `Amap/AmapPure.v6.js`
+- 规则：`AmapPure.qx.conf`；脚本：上游 `Amap/AmapPure.v6.js`
 - 重写 → 引用添加：
 
 ```
-https://raw.githubusercontent.com/lt11422/QX-Rules/main/Amap/AmapPure.qx.conf
+https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 ```
 
 去掉了：开屏广告（固定回「没有开屏」）、首页推送流里的打车卡与双列卡、扫街榜/城市动态信息流、打车页活动横幅与券包弹窗、顶部券包横条、我的页达人任务与活动卡、地图推荐气泡与顶部投放消息、订单/搜索/导航页纯推广接口；另外把阿里内网与 HTTPDNS 明文请求直接拒掉，启动少等 10 秒。
@@ -133,5 +133,5 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/Amap/AmapPure.qx.conf
 
 ## 九、更新日志
 
-- 2026-12-18：按 App 拆成独立 conf；脚本全部搬入本仓；删掉两份懒人汇总；新增高德地图模块
+- 2026-12-18：全部 conf 移到根目录（脚本仍在各自 App 文件夹）；新增高德地图模块；脚本搬入本仓；删掉两份懒人汇总
 - 2026-12-17：建仓，淘宝合并 fmz200 域名层，京东秒送楼层恢复原样
