@@ -1,127 +1,123 @@
 # QX-Rules
 
-我自用的 Quantumult X 去广告规则，一个 App 一份，各自独立引用。不跟上游同步，以能用为准。
+自用的 Quantumult X（圈 X）去广告重写规则与脚本，每个 App 一份 conf，脚本就在本仓。
 
-| App | 规则文件 | 圈 X 里添加在 |
+只做两件事：把推广、广告、上报干掉；不伪造会员、不改 VIP 状态、不解锁付费内容。
+
+---
+
+## 一、总表
+
+| App | 规则文件 | 添加位置 |
 |---|---|---|
 | 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 |
 | 淘宝 | `Taobao/Taobao.qx.conf` | 重写 → 引用 |
 | 京东 | `JD/JDPure.qx.conf` | 重写 → 引用 |
 | 什么值得买 | `SMZDM/SMZDM.qx.conf` | 重写 → 引用 |
-| 拼多多 | `PDD/PDDPure.qx.conf` + `PDD/PDDPure.qx.filter.conf` | 重写 / 分流 → 引用 |
-| 可选：一条全开 | `lazy.rewrite.conf` + `lazy.filter.conf` | 重写 / 分流 → 引用 |
+| 拼多多 | `PDD/PDDPure.qx.conf`（重写）+ `PDD/PDDPure.qx.filter.conf`（分流） | 重写 → 引用 / 分流 → 引用 |
+
+脚本全部在本仓，conf 里已经是本仓地址，不用再手动改。
 
 ---
 
-## 一、彩云天气（圈X）
+## 二、彩云天气（圈 X）
 
 - 规则：`CaiYun.qx.conf`
-- 脚本：`CaiYun/caiyun-ad-clean.js`（在 `lt11422/Surge-Modules`，不用管，QX 会自己拉）
-
-圈 X 里「重写 → 引用」添加：
+- 脚本：`CaiYun/caiyun-ad-clean.js`
+- 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 ```
 
-去掉了：会员引导卡（`guide_svip`/`invite_svip`）、首页运营位、AI 语音推广、底栏「小助手」、我的→工具箱、图片/地图页 AD 卡位、cypage 弹窗、消息中心广告、发现页轮播与活动、信息流（`clearFeeds`）、开屏 `ad.cyapi.cn/v2/req`。
+去掉了：会员引导卡（guide_svip / invite_svip）、首页运营大图、AI 语音推广、底栏「小助手」页签、图片/地图页的 AD 卡位（AD20~AD32）、会员过期弹窗、消息中心广告、发现页轮播与官方活动、工具箱那排入口、发现页信息流。
 
-> 不包含「解锁 VIP」：那类做法是把别账号的 token 写死进 `authorization` 冒充会员，过不了服务端校验（云图、潮汐会直接失败）。
+做不到：不碰天气本体、雷达图、地图瓦片、证书校验（拦了会白屏）。
 
 ---
 
-## 二、淘宝（圈X）
+## 三、淘宝（圈 X）
 
 - 规则：`Taobao/Taobao.qx.conf`（纯规则，无脚本）
-
-圈 X 里「重写 → 引用」添加：
+- 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/Taobao/Taobao.qx.conf
 ```
 
-去掉了：开屏下发（`amdc.mobileDispatch`，正则带任意 IP 分支）、弹层浮层（poplayer / 社交弹窗 / 商详浮条 / 首页弹窗）、mtop 广告位（advertisementservice / etao_advertise / tao_splash / idle.home.welcome 等）、菜鸟驿站一整套。
+内容：37 条域名层拦截（fmz200 的 32 条 + 杏九 Surge 版里 QX 能表达的部分）+ 29 条 url 重写（开屏、弹窗、首页金刚区、信息流、消息页 AI 助手、购物车瀑布流、我的页、搜索页、商详页、下单确认、闪购、菜鸟驿站、订单/支付页）。
 
-> 做不到的：「我的」页领券卡、首页金刚区、信息流卡片、商详促销词条、下单页顺手买。这些要改 JSON 字段，而淘宝页面接口走 TNet/XQUIC 私有协议，圈 X 看不到明文，重写不会触发。
+做不到：页内精修基本没戲——淘宝 mtop 走 TNet/XQUIC，明文看不到；上游用「拦 IP 段上无 SNI 的 TCP/UDP 443」逼它降级的玩法，圈 X 的 filter 没有 PROTOCOL、没有 SNI 条件，写不了。
 
 ---
 
-## 三、京东（圈X）
+## 四、京东（圈 X）
 
 - 规则：`JD/JDPure.qx.conf`
-- 脚本：`JD/JDPure.v20.js`（上游 Hey-sayiwanna，版本化文件名，地址稳定）+ `JD/JDPure.homekeep.js`（本仓定制）
-
-圈 X 里「重写 → 引用」添加：
+- 脚本：`JD/JDPure.homekeep.js`（本仓）+ 上游大脚本 `JDPure.v20.js`
+- 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/JD/JDPure.qx.conf
 ```
 
-本 fork 的定制：
+去掉了：开屏、弹窗/引导气泡/底栏角标/搜索框推广词、曝光与监控上报、HTTPDNS、刷视频活动页。
 
-- **首页不精简**：`welcomeHome` 交给 `JDPure.homekeep.js`，只删广告楼层，图标排 / 金刚区 / 活动卡片 / 分类栏都保留；想要「新品」tab 就去 App 内「去广告设置」打开对应开关。
-- **秒送原样**：`hours_home` / `hours_feeds_*` 不交给脚本，楼层、横幅、顶部图标、常点标签全保留。
-
-去广告开关在 App 内：京东「我的 → 设置 → 去广告设置」。
+本 fork 的差异：首页不精简，只删广告楼层（图标排、金刚区、活动卡片、分类栏都保留）；秒送页（hours_home）与外卖信息流（hours_feeds_*）完全不碰，楼层、横幅、顶部图标、常点标签原样。顶栏「新品」默认不在白名单里，要它就在 App 内「去广告设置」里开开关。
 
 ---
 
-## 四、什么值得买（圈X）
+## 五、什么值得买（圈 X）
 
 - 规则：`SMZDM/SMZDM.qx.conf`
-- 脚本：`SMZDM/smzdm-feed-ad-clean.js`（在 `lt11422/Surge-Modules`）
-
-圈 X 里「重写 → 引用」添加：
+- 脚本：`SMZDM/smzdm-feed-ad-clean.js`
+- 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/SMZDM/SMZDM.qx.conf
 ```
 
-去掉了：穿山甲 / 欢效 / roiplusad / 广点通等广告 SDK 整域丢弃；首页、好价、搜索按 `adx_template` 清信息流广告；搜索热榜、悬浮气泡、AI 头像开关。
+去掉了：信息流广告位（adx_template）、首页焦点图与天天领红包、好价页神价四宫格/券 banner/红包条/三标签、搜索页红包卡片、我的页新人福利与 banner、开屏、悬浮窗与挂件、发布页气泡、顶部「AI 小值」头像入口。
+
+保留：首页兴趣金刚区留前 5 个（把那一行填满），搜索热榜默认不动，「我的 → 更多服务」不动（清了会被内置 5 项兑掉）。
 
 ---
 
-## 五、拼多多（圈X）
+## 六、拼多多（圈 X）
 
-- 规则：`PDD/PDDPure.qx.conf`（重写）+ `PDD/PDDPure.qx.filter.conf`（分流）
-- 脚本：`PDD/PDDPure.v13.js`（上游）+ `PDD/PDDPure.homekeep.js`（本仓定制，保留首页楼层）
-
-圈 X 里「重写 → 引用」添加：
+- 重写：`PDD/PDDPure.qx.conf`（11 条重写）
+- 分流：`PDD/PDDPure.qx.filter.conf`（29 个 host + 5 条 ip-cidr + 5 条直连）
+- 脚本：`PDD/PDDPure.homekeep.js`（本仓）+ 上游 `PDDPure.v13.js`
+- 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.conf
 ```
 
-再在「分流 → 引用」添加：
+- 分流 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/PDD/PDDPure.qx.filter.conf
 ```
 
-去掉了：开屏 splash、弹窗浮层、直播红点、各类 IP 直拦规则逼它不走私有通道；首页楼层保留（homekeep）。
+去掉了：开屏 splash、网页浮层弹窗、搜索热词、聊天/订单/收藏页底部推荐、商品页弹窗横幅、全屏弹窗层、悬浮领券条、多多视频红点。首页只删广告楼层与搜索框推广词，底栏 tab、金刚区、分类栏、模块顺序、皮肤都保留。
+
+为什么分两份：QX 的「重写 → 引用」只解析重写与 MitM 段，`[filter_local]` 不会被加载；`host / ip-cidr / direct` 这类必须走「分流 → 引用」。真不想加两条链接，就把 filter 文件里那 39 行直接贴进配置文件 `[filter_local]`。
 
 ---
 
-## 附：想一条引用全开
+## 七、注意事项
 
-不想挂五六条的话，这两份是同一批规则的汇总版（内容逐行一致，只是合并成一份）：
-
-- 重写：`https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.rewrite.conf`
-- 分流：`https://raw.githubusercontent.com/lt11422/QX-Rules/main/lazy.filter.conf`
-
-代价是粒度变粗，只能按段（App）整段删。
+1. 改完 conf 要「重载配置」（或关掉再开 QX），只点「资源更新」不会重载 `[mitm]` 主机表；脚本本体要「资源更新」，再杀进程冷启动一次。
+2. 证书：设置 → MitM 里总开关打开、hostname 列表包含对应域名、证书已安装且已信任。
+3. `[filter_local]` 只认 `reject` / `direct` / 节点名。写 `reject-200`、`reject-dict` 会被当成自定义策略名，QX 会自动建一个同名空策略组（功能不受影响，只是列表多一个）；`reject-*` 系列只在 `[rewrite_local]` 里成立。
+4. `url reject` = 请求失败（连接被断）；`url reject-dict` = 返回合法空 JSON `{}`。分不清就用 reject-dict，不会触发重试。
+5. `raw.githubusercontent.com` 抽风时，把 `raw.githubusercontent.com/` 换成 `cdn.jsdelivr.net/gh/`，`/main/` 换成 `@main/`。
+6. 本仓不放整份 QX 配置文件：里面有 MITM 证书私钥（p12）和带 token 的订阅链接，公开仓库不合适。想要的话跟我说，我放脱敏版或建私有仓。
 
 ---
 
-## 注意事项
+## 八、更新日志
 
-1. 圈 X 的 `[filter_local]` 里只认 `reject` / `direct` / 节点名。写 `reject-200`、`reject-dict` 会被当策略名，自动生一个同名空策略组（不影响功能）。`reject-*` 系列只在 `[rewrite_local]` 成立。
-2. `url reject` 让请求失败（适合素材、上报、下发），`url reject-dict` 返回合法空 JSON `{}`（适合数据结构，App 不走错误分支）。
-3. 证书里要有各模块 `mitm` 段列出的 hostname，否则 HTTPS 解不开，规则看着配了但不生效。
-4. `raw.githubusercontent.com` 国内经常抽风，拉不到时把 `raw.githubusercontent.com/` 换成 `cdn.jsdelivr.net/gh/`，`/main/` 换成 `@main/`。
-5. 重写文件里的 `[filter_local]` 段不一定被 QX 的「重写引用」吃下；域名层没生效的话，把对应行贴到「分流 → 本地」即可。
-
-## 更新日志
-
-### 2026-12-18
-- 建仓。彩云 v4 / 淘宝合并版 / 京东 v20（秒送原样 + 首页不精简）/ 什么值得买 / 拼多多，各一份独立 conf，外加一份懒人汇总。
+- 2026-12-18：按 App 拆成独立 conf；脚本全部搬入本仓；删掉两份懒人汇总（`lazy.rewrite.conf` / `lazy.filter.conf`）
+- 2026-12-17：建仓，淘宝合并 fmz200 域名层，京东秒送楼层恢复原样
