@@ -27,6 +27,7 @@ const OPT = {
   removeMemberPromo: true,   // ① 会员引导卡（guide_svip / invite_svip）
   removeHomeOperation: true, // ② 首页大图运营位（operational / operational_show）与 AI 语音推广（aivoice）
   clearA03: true,            // ③ 底栏「小助手」：A03 活动组整组清空（aichat / aivoice / operational 全在里面）
+  clearA08: true,            // ③b 个人中心活动位：A08 整组清空（2026-12-22 抓包新增「会员年终钜惠」banner，type_id=A08）
   removeToolbox: true,       // ④ 「我的 → 工具箱」那排功能入口（/v3/operation/features 的 data）
   removeAdSlots: true,       // ⑤ 图片页 / 地图页卡片序列里的 AD 广告卡位（AD20/21/22、AD30/31/32）
   removePopups: true,        // ⑥ 条件弹窗（会员过期提醒等）
@@ -42,7 +43,7 @@ const MEMBER_PROMO = ['guide_svip', 'invite_svip'];
 const HOME_PROMO = ['operational', 'operational_show', 'aivoice'];
 const AD_PREFIX = 'AD';
 
-const count = { member: 0, home: 0, aichat: 0, tool: 0, adslot: 0, popup: 0, msg: 0, banner: 0, campaign: 0, feed: 0 };
+const count = { member: 0, home: 0, aichat: 0, a08: 0, tool: 0, adslot: 0, popup: 0, msg: 0, banner: 0, campaign: 0, feed: 0 };
 const url = ($request && $request.url) || '';
 
 try {
@@ -52,6 +53,7 @@ try {
 
   const root = obj && obj.data !== undefined ? obj.data : obj;
   const isA03 = /[?&]type_id=A03(&|$)/.test(url);
+  const isA08 = /[?&]type_id=A08(&|$)/.test(url);
 
   // ① ② ③ 活动位（/v1/activity）：按 activities[].name 精确删，功能入口一个不动
   if (root && Array.isArray(root.activities)) {
@@ -59,6 +61,10 @@ try {
     // 清空后底栏那个「小助手」入口不再下发，客户端自然不显示
     if (OPT.clearA03 && isA03) {
       count.aichat = root.activities.length;
+      root.activities = [];
+    } else if (OPT.clearA08 && isA08) {
+      // A08 是个人中心活动位（会员年终钜惠等推广 banner），整组清空
+      count.a08 = root.activities.length;
       root.activities = [];
     } else {
       const kept = [];
@@ -142,6 +148,7 @@ try {
 
   if (OPT.log) {
     console.log('[caiyun] 会员卡=' + count.member + ' 运营位=' + count.home + ' A03清空=' + count.aichat +
+                ' A08清空=' + count.a08 +
                 ' 工具箱=' + count.tool + ' 广告卡位=' + count.adslot +
                 ' 弹窗=' + count.popup + ' 消息广告=' + count.msg +
                 ' 轮播=' + count.banner + ' 官方活动=' + count.campaign + ' 信息流=' + count.feed);
