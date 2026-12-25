@@ -531,7 +531,7 @@ function jdpure() {
     const WALLET_TPL_RE = /(?:threeInOneFloor|simpleCardFloor|walletFloor)/i;
     const hideWallet = !args.keep_wallet;
     const POP = ["commonPopup", "commonPopup_dynamic", "floatLayer", "equityTips", "equityWindows", "equityFloatLayer", "page_tips", "page_windows", "vpage_windows", "freqCardInfoList", "lottieFatigue", "lottieFatigueInfo", "sidebarXview", "dialogXview", "tipsXview", "newPlusBlackCard", "plusBlackCard", "studentCard", "titleBarIconBubble", "titleBarIconBubbleHeadGp", "serviceStripInfo"];
-    const TN = ["bigSaleFloor", "newBigSaleFloor", "conciseBigSaleFloor", "cardList", "cardListStatic", "giftInfo", "lottieList", "lottieFatigue", "redDotList", "bannerList", "tipsInfo", "newsInfo", "concisePlusInfo"];
+    const TN = ["bigSaleFloor", "newBigSaleFloor", "conciseBigSaleFloor", "cardList", "cardListStatic", "giftInfo", "lottieList", "lottieFatigue", "redDotList", "bannerList", "tipsInfo", "newsInfo", "concisePlusInfo", "equityWhiteCard"];
     if (hideWallet) TN.push("walletList");
     let ch = false;
     const isWalletFloor = (f) => {
@@ -594,6 +594,11 @@ function jdpure() {
       });
       ch = true;
     }
+    obj.floors = obj.floors.filter((f) => {
+      const t = f && f.data && f.data.title && f.data.title.value;
+      if (t === "京东旗下应用") { ch = true; return false; }
+      return true;
+    });
     for (const f of obj.floors) {
       const nodes = f && f.data && Array.isArray(f.data.nodes) ? f.data.nodes : [];
       for (const n of nodes) if (n && typeof n === "object" && "lifeInfo" in n) { delete n.lifeInfo; ch = true; }
