@@ -559,7 +559,7 @@ function jdpure() {
             // v22：订单栏下面的「去评价」条，16.2 挂在订单楼层的 tnData 里（服务器没东西可提醒时回的就是 infos: []）
             if (td.commentRemindInfo && Array.isArray(td.commentRemindInfo.infos) && td.commentRemindInfo.infos.length) { td.commentRemindInfo.infos = []; ch = true; }
             if (del(td, TN)) ch = true;
-            if (td.equityWhiteCard) { td.equityWhiteCard = null; ch = true; }
+            if (td.equityWhiteCard) { td.equityWhiteCard = {}; ch = true; }
             if (hideWallet && filt(td, "nodes", (n) => !(n && Array.isArray(n.walletList)))) ch = true;
             // v11：资产栏里的「秒送」券入口
             if (filt(td, "equityList", (q) => !(q && q.functionId === "couponMiaoSong"))) ch = true;
