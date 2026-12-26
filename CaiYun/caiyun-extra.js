@@ -61,7 +61,7 @@ if (url.includes('/operation/features')) {
         if (Array.isArray(obj[k])) {
           obj[k] = obj[k].filter(function (it) {
             var n = it && typeof it === 'object' ? String(it.name || '') : '';
-            return !/^(A[0-9]+|C01)([^a-zA-Z0-9]|$)/.test(n);
+            return !/^(A[0-9]+|AD[0-9]+|C01)([^a-zA-Z0-9]|$)/.test(n);
           });
         }
       });
