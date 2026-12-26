@@ -40,6 +40,8 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 
 - 2026-12-27 第二份抓包：拦截「奖励计划 → 分享得SVIP」的 `h5.caiyunapp.com/invite-reward` 页面、`biz.cyapi.cn/api/v1/invitation_campaign/*` 与相关易盾/Sentry 风控上报。
 
+- 2026-12-27 参考 `ishowshu/loon` 的 `caiyun.lpx`：底栏小助手与「我的」页「会员年终钜惠」横幅实际由 `api.caiyunapp.com/v1/activity` 下发（此前 `[mitm]` 只开了 `*.cyapi.cn` 未解密该域名）。现加入 `api.caiyunapp.com` 解密：A03 底栏把 `interval` 设为 2592000 并将带 `feature` 的 tabbar 项设为 `false`（小助手消失且不破坏底栏布局），其他 `type_id` 清空以去掉会员推广横幅；同时补拦 `abyss.cyapi.cn`、`starplucker.cyapi.cn/v3/operation/homefeatures`。`wrapper.cyapi.cn/v1/activity` 仍按 `name` 精确删，保留 A02 与降雨预报卡。
+
 （原自写去广告版 `caiyun-ad-clean.js` 已删除，其精准删卡位、`keepFeatureTitles` 等设计不再生效。）
 
 ---
