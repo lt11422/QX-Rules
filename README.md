@@ -8,34 +8,34 @@
 
 | App | 规则文件（根目录） | 添加位置 | 脚本 |
 |---|---|---|---|
-| 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 | `CaiYun/caiyun-ad-clean.js` |
+| 彩云天气 | `CaiYun.qx.conf` | 重写 → 引用 | `CaiYun/caiyun.js` |
 | 淘宝 | `Taobao.qx.conf` | 重写 → 引用 | 无（纯规则） |
 | 京东 | `JDPure.qx.conf` | 重写 → 引用 | `JD/JDPure.homekeep.js` + 上游 v20 |
 | 什么值得买 | `SMZDM.qx.conf` | 重写 → 引用 | `SMZDM/smzdm-feed-ad-clean.js` |
 | 拼多多 | `PDDPure.qx.conf` + `PDDPure.qx.filter.conf` | 重写 / 分流 → 引用 | `PDD/PDDPure.homekeep.js` + 上游 v13 |
 | 高德地图 | `AmapPure.qx.conf` | 重写 → 引用 | 上游 `Amap/AmapPure.v6.js` |
 
-自己写的 4 个脚本（caiyun / JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
+自己写的 3 个脚本（JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；彩云天气的 `CaiYun/caiyun.js` 为原样搬运自 wf021325/qx；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
 
 ---
 
 ## 二、彩云天气
 
-- 规则：`CaiYun.qx.conf`；脚本：`CaiYun/caiyun-ad-clean.js`
+- 规则：`CaiYun.qx.conf`；脚本：`CaiYun/caiyun.js`（搬运自 wf021325/qx）
 - 重写 → 引用添加：
 
 ```
 https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 ```
 
-去掉了：会员引导卡（guide_svip / invite_svip）、首页运营大图、AI 语音推广、底栏「小助手」页签、图片/地图页 AD 卡位（AD20~AD32）、会员过期弹窗、消息中心广告、发现页轮播与官方活动、工具箱入口、发现页信息流。
+原去广告版（`caiyun-ad-clean.js`）去掉了：会员引导卡（guide_svip / invite_svip）、首页运营大图、AI 语音推广、底栏「小助手」页签、图片/地图页 AD 卡位（AD20~AD32）、会员过期弹窗、消息中心广告、发现页轮播与官方活动、工具箱入口、发现页信息流。
 
-2026-12-27 合并旧脚本 wf021325/qx 的 caiyun.js 之后：
+2026-12-27 起 `CaiYun.qx.conf` 的脚本地址已改为本仓原样搬运的 `CaiYun/caiyun.js`（来自 wf021325/qx）；下面几条是原 `caiyun-ad-clean.js` 的合并说明：
 
 - 小助手做了双保险：A03 整组清空（`clearA03`）+ 跨 type_id 兜底（`stripAichat`，任何组里 `name=aichat` 或 `type=tabbar` 都摘掉），新版把页签挪到别的组也不会漏。
 - 工具箱/宫格加了白名单模式：`keepFeatureTitles` 留空 = 整块清空（默认，现状）；填 `['万年历','驾驶天气']` 就只留这几项，界面不空。
 - 旧脚本里「整块 reject /v3/config」「/v1/activity 一律回空」这类粗暴做法没照搬，会连带丢搜索建议、A02 快捷入口、降雨预报卡，这边改成按 name 精准删。
-- 没合并：`/v2/user`、`/user_detail` 伪造会员状态，以及给卫星云图、48 小时预报、40 天趋势、60 天潮汐注入别人抓到的 Bearer token —— 这两类不是去广告，属于伪造会员，要这些功能请开会员。
+- 现已随上游脚本启用（原去广告版未合并）：`/v2/user`、`/user_detail` 伪造会员状态，以及给卫星云图、48 小时预报、40 天趋势、60 天潮汐注入脚本内置的 Bearer token —— 这两类不是去广告，属于伪造会员/借用他人 token，请自行评估风险；要稳妥使用请开会员。
 - 旧脚本的 `biz.cyapi.cn` 三条（限时福利 Svip、亲友卡、token/device 迁移提示）以注释形式留在 conf 里，要用得先把 `biz.cyapi.cn` 加进 `[mitm]`。
 
 ---
@@ -137,6 +137,6 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 
 ## 九、更新日志
 
-- 2026-12-27：彩云天气合并旧脚本 wf021325/qx caiyun.js —— 小助手加跨组兜底 `stripAichat`，工具箱/宫格加白名单 `keepFeatureTitles`，补 `biz.cyapi.cn` 三条可选 reject；伪造会员状态与注入外部 token 的部分未合并
+- 2026-12-27：彩云天气合并旧脚本 wf021325/qx caiyun.js —— 小助手加跨组兜底 `stripAichat`，工具箱/宫格加白名单 `keepFeatureTitles`，补 `biz.cyapi.cn` 三条可选 reject；同日将上游 `caiyun.js` 原样搬运至 `CaiYun/caiyun.js` 并把 conf 脚本地址全部改指向它，伪造会员状态与注入外部 Bearer token 的行为随之启用
 - 2026-12-18：全部 conf 移到根目录（脚本仍在各自 App 文件夹）；新增高德地图模块；脚本搬入本仓；删掉两份懒人汇总
 - 2026-12-17：建仓，淘宝合并 fmz200 域名层，京东秒送楼层恢复原样
