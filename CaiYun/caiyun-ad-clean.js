@@ -1,34 +1,41 @@
 /*
  * 彩云天气 去广告 / 去推广 —— Quantumult X 脚本
  * 依据 2026-12-15 抓包（App 7.63.4 / iOS，user_type=paid）真实响应写成，
- * 并合并了 wf021325/qx 的 caiyun.js 里验证过的去广告做法（A03 全清、开屏接口、发现页轮播 / 官方活动 / 信息流）。
+ * 并合并了 wf021325/qx 的 caiyun.js 里验证过的去广告做法（开屏接口、底栏小助手、发现页轮播 / 官方活动 / 信息流、宫格白名单）。
  *
  * 抓包里带推广内容的位置，一个脚本按 url 分流：
  *   wrapper.cyapi.cn/v1/activity?type_id=…        活动位配置：会员引导卡 / 首页大图运营位 / AI 语音推广 / 底栏小助手页签
  *   starplucker.cyapi.cn/v3/config                页面卡片顺序里夹着的 AD 卡位（AD20/21/22、AD30/31/32）
  *   starplucker.cyapi.cn/v3/config/cypage/…       条件弹窗：会员过期提醒（W08）等
  *   starplucker.cyapi.cn/v3/notification/message_center   消息中心里的广告消息
- *   starplucker.cyapi.cn/v3/operation/features    「工具箱」那排功能入口（16 个）
+ *   starplucker.cyapi.cn/v3/operation/features    「我的 → 工具箱」那排功能入口（16 个）/ 发现页宫格
  *   starplucker.cyapi.cn/v3/operation/banners     发现页顶部轮播（运营推荐）
  *   starplucker.cyapi.cn/v3/campaigns             发现页「官方活动」
  *   starplucker.cyapi.cn/v3/operation/feeds       发现页信息流
  *
  * 识别依据（全部来自真实响应）：
  *   会员引导卡 → activities[].name ∈ {guide_svip, invite_svip}（type=card，点进去是会员页）
- *   首页运营位 → activities[].name ∈ {operational, operational_show}（type=homepic，运营大图）
+ *   首页运营位 → activities[].name ∈ {operational, operational_show}（type=homepic，运维大图）
  *   AI 语音推广 → activities[].name = aivoice（type=homepic / cardbtn）
- *   底栏小助手 → activities[].name = aichat（type=tabbar）；A03 这一组 5 项全是推广，整组清空最干净
+ *   底栏小助手 → activities[].name = aichat、或 activities[].type = tabbar；A03 这一组 5 项全是推广，整组清空最干净，
+ *               但新版可能把小助手撑到别的 type_id，所以再加一道兜底：任何组里出现 tabbar / aichat 都摘掉
  *   功能入口不能删 → limit / aqi / theme（A02 快捷入口）、rainfall_fcst（降雨预报卡）
  *   广告卡位   → /v3/config 的 pic_page_card_orders / map_page_card_orders 里 name 以 AD 开头的项
  *   条件弹窗   → cypage 的 popups / actions / results（例如「W08 会员过期提醒弹窗」）
+ *
+ * 2026-12-27 合并 wf021325/qx 旧 caiyun.js 时新增：
+ *   stripAichat       底栏小助手兜底（跟 type_id 无关，不再依赖 A03 一定在）
+ *   keepFeatureTitles 宫格白名单模式：只留指定 title，其余删；留空数组则整块清空（工具箱现状）
  */
 
 const OPT = {
   removeMemberPromo: true,   // ① 会员引导卡（guide_svip / invite_svip）
   removeHomeOperation: true, // ② 首页大图运营位（operational / operational_show）与 AI 语音推广（aivoice）
-  clearA03: true,            // ③ 底栏「小助手」：A03 活动组整组清空（aichat / aivoice / operational 全在里面）
-  clearA08: true,            // ③b 个人中心活动位：A08 整组清空（2026-12-22 抓包新增「会员年终钜惠」banner，type_id=A08）
-  removeToolbox: true,       // ④ 「我的 → 工具箱」那排功能入口（/v3/operation/features 的 data）
+  stripAichat: true,         // ③ 底栏「小助手」兜底：任何 type_id 下的 name=aichat 或 type=tabbar 都摘掉
+  clearA03: true,            // ③b 底栏「小助手」：A03 活动组整组清空（aichat / aivoice / operational 全在里面）
+  clearA08: true,            // ③c 个人中心活动位：A08 整组清空（2026-12-22 抓包新增「会员年终钜惠」banner，type_id=A08）
+  removeToolbox: true,       // ④ 「我的 → 工具箱」那排功能入口 / 发现页宫格（/v3/operation/features 的 data）
+  keepFeatureTitles: [],     // ④b 宫格白名单：填入 title（如 '万年历'）就只留这几项；留空 = 整块清空（默认，工具箱已去掉）
   removeAdSlots: true,       // ⑤ 图片页 / 地图页卡片序列里的 AD 广告卡位（AD20/21/22、AD30/31/32）
   removePopups: true,        // ⑥ 条件弹窗（会员过期提醒等）
   removeMessageAds: true,    // ⑦ 消息中心里的广告消息
@@ -70,6 +77,9 @@ try {
       const kept = [];
       for (const it of root.activities) {
         const n = String((it && it.name) || '');
+        const t = String((it && it.type) || '');
+        // 兜底：不论挂在哪个 type_id 下，底栏页签（type=tabbar / name=aichat）一律摘掉
+        if (OPT.stripAichat && (n === 'aichat' || t === 'tabbar')) { count.aichat++; continue; }
         if (OPT.removeMemberPromo && MEMBER_PROMO.indexOf(n) >= 0) { count.member++; continue; }
         if (OPT.removeHomeOperation && HOME_PROMO.indexOf(n) >= 0) { count.home++; continue; }
         kept.push(it);
@@ -93,10 +103,17 @@ try {
     }
   }
 
-  // ④ 工具箱（/v3/operation/features）：data 里就是一排功能入口，清空即整块消失
+  // ④ 工具箱 / 宫格（/v3/operation/features）：keepFeatureTitles 为空就整块清空，否则只留白名单 title
   if (OPT.removeToolbox && /\/v3\/operation\/features/.test(url) && obj && Array.isArray(obj.data)) {
-    count.tool = obj.data.length;
-    obj.data = [];
+    if (OPT.keepFeatureTitles.length) {
+      const allow = OPT.keepFeatureTitles;
+      const kept = obj.data.filter(function (it) { return it && allow.indexOf(String(it.title || '')) >= 0; });
+      count.tool = obj.data.length - kept.length;
+      obj.data = kept;
+    } else {
+      count.tool = obj.data.length;
+      obj.data = [];
+    }
   }
 
   // ⑥ 条件弹窗（/v3/config/cypage/…）：popups 是弹窗本体，actions / results 是它的调度与结果，一起清
@@ -147,9 +164,9 @@ try {
   }
 
   if (OPT.log) {
-    console.log('[caiyun] 会员卡=' + count.member + ' 运营位=' + count.home + ' A03清空=' + count.aichat +
+    console.log('[caiyun] 会员卡=' + count.member + ' 运营位=' + count.home + ' 小助手=' + count.aichat +
                 ' A08清空=' + count.a08 +
-                ' 工具箱=' + count.tool + ' 广告卡位=' + count.adslot +
+                ' 工具箱/宫格=' + count.tool + ' 广告卡位=' + count.adslot +
                 ' 弹窗=' + count.popup + ' 消息广告=' + count.msg +
                 ' 轮播=' + count.banner + ' 官方活动=' + count.campaign + ' 信息流=' + count.feed);
   }
