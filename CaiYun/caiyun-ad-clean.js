@@ -15,7 +15,7 @@
  *
  * 识别依据（全部来自真实响应）：
  *   会员引导卡 → activities[].name ∈ {guide_svip, invite_svip}（type=card，点进去是会员页）
- *   首页运营位 → activities[].name ∈ {operational, operational_show}（type=homepic，运维大图）
+ *   首页运营位 → activities[].name ∈ {operational, operational_show}（type=homepic，运营大图）
  *   AI 语音推广 → activities[].name = aivoice（type=homepic / cardbtn）
  *   底栏小助手 → activities[].name = aichat、或 activities[].type = tabbar；A03 这一组 5 项全是推广，整组清空最干净，
  *               但新版可能把小助手撑到别的 type_id，所以再加一道兜底：任何组里出现 tabbar / aichat 都摘掉
@@ -23,15 +23,22 @@
  *   广告卡位   → /v3/config 的 pic_page_card_orders / map_page_card_orders 里 name 以 AD 开头的项
  *   条件弹窗   → cypage 的 popups / actions / results（例如「W08 会员过期提醒弹窗」）
  *
- * 2026-12-27 合并 wf021325/qx 旧 caiyun.js 时新增：
- *   stripAichat       底栏小助手兜底（跟 type_id 无关，不再依赖 A03 一定在）
- *   keepFeatureTitles 宫格白名单模式：只留指定 title，其余删；留空数组则整块清空（工具箱现状）
+ * 变更记录：
+ *   2026-12-27 合并 wf021325/qx 旧 caiyun.js：
+ *     stripAichat       底栏小助手兜底（跨 type_id 生效，不再依赖 A03 一定在）
+ *     keepFeatureTitles 宫格白名单模式：只留指定 title，其余删；留空数组则整块清空（工具箱现状）
+ *   2026-12-27 兼容 7.20.x：
+ *     · 活动位响应可能是「activities[] 里再套 items[]」的组结构，现在会递归进去删，
+ *       7.20.x 上小助手 / 运营位挂在组内也能摘掉
+ *     · 小助手名字变体一起认：aichat / ai_chat / aichat_tab（不分大小写），type=tabbar
+ *     · 新增 debugDump：命中 /v1/activity 却一条都没删时，把原始响应打进 QX 日志（前 900 字），
+ *       用来看清当前 App 版本到底返回了什么结构
  */
 
 const OPT = {
   removeMemberPromo: true,   // ① 会员引导卡（guide_svip / invite_svip）
   removeHomeOperation: true, // ② 首页大图运营位（operational / operational_show）与 AI 语音推广（aivoice）
-  stripAichat: true,         // ③ 底栏「小助手」兜底：任何 type_id 下的 name=aichat 或 type=tabbar 都摘掉
+  stripAichat: true,         // ③ 底栏「小助手」兜底：任何层级下的 name=aichat / ai_chat 或 type=tabbar 都摘掉
   clearA03: true,            // ③b 底栏「小助手」：A03 活动组整组清空（aichat / aivoice / operational 全在里面）
   clearA08: true,            // ③c 个人中心活动位：A08 整组清空（2026-12-22 抓包新增「会员年终钜惠」banner，type_id=A08）
   removeToolbox: true,       // ④ 「我的 → 工具箱」那排功能入口 / 发现页宫格（/v3/operation/features 的 data）
@@ -43,15 +50,40 @@ const OPT = {
   clearDiscoverCampaigns: true,  // ⑨ 发现页「官方活动」
   clearFeeds: true,              // ⑩ 发现页信息流整块清空（data 置空）
   feedsKeepArticles: false,      //    不想全清就把 clearFeeds 改 false、这条改 true，只留「文章」分类
+  debugDump: false,          // 排查用：活动位命中但一条没删时，把原始响应打到日志（前 900 字）
   log: false                 // 排查时改 true：QX「日志」里能看到 [caiyun] 处理了哪个 url、删了几条
 };
 
 const MEMBER_PROMO = ['guide_svip', 'invite_svip'];
 const HOME_PROMO = ['operational', 'operational_show', 'aivoice'];
+const AI_NAME = /^(aichat|ai_chat|aichat_tab|aivoice)$/i;
 const AD_PREFIX = 'AD';
 
 const count = { member: 0, home: 0, aichat: 0, a08: 0, tool: 0, adslot: 0, popup: 0, msg: 0, banner: 0, campaign: 0, feed: 0 };
 const url = ($request && $request.url) || '';
+
+// 一条活动项是不是「底栏小助手」类推广：name 命中 AI 变体，或 type 是页签
+function isAichatItem(it) {
+  const n = String((it && it.name) || '');
+  const t = String((it && it.type) || '');
+  return (OPT.stripAichat && AI_NAME.test(n)) || t === 'tabbar';
+}
+
+// 递归过滤 activities[] / items[]：叶子按 name 删，遇到组（带 items）继续往里走
+function filterList(list) {
+  const kept = [];
+  for (const it of list) {
+    if (it && typeof it === 'object') {
+      const n = String(it.name || '');
+      if (isAichatItem(it)) { count.aichat++; continue; }
+      if (OPT.removeMemberPromo && MEMBER_PROMO.indexOf(n) >= 0) { count.member++; continue; }
+      if (OPT.removeHomeOperation && HOME_PROMO.indexOf(n) >= 0) { count.home++; continue; }
+      if (Array.isArray(it.items)) it.items = filterList(it.items);
+    }
+    kept.push(it);
+  }
+  return kept;
+}
 
 try {
   const obj = JSON.parse($response.body);
@@ -63,28 +95,18 @@ try {
   const isA08 = /[?&]type_id=A08(&|$)/.test(url);
 
   // ① ② ③ 活动位（/v1/activity）：按 activities[].name 精确删，功能入口一个不动
-  if (root && Array.isArray(root.activities)) {
+  if (root && typeof root === 'object' && Array.isArray(root.activities)) {
     // A03 整组清空：这组只有 aichat（小助手）/ aivoice / operational，跟上游一样直接给空数组，
     // 清空后底栏那个「小助手」入口不再下发，客户端自然不显示
     if (OPT.clearA03 && isA03) {
-      count.aichat = root.activities.length;
+      count.aichat += root.activities.length;
       root.activities = [];
     } else if (OPT.clearA08 && isA08) {
       // A08 是个人中心活动位（会员年终钜惠等推广 banner），整组清空
       count.a08 = root.activities.length;
       root.activities = [];
     } else {
-      const kept = [];
-      for (const it of root.activities) {
-        const n = String((it && it.name) || '');
-        const t = String((it && it.type) || '');
-        // 兜底：不论挂在哪个 type_id 下，底栏页签（type=tabbar / name=aichat）一律摘掉
-        if (OPT.stripAichat && (n === 'aichat' || t === 'tabbar')) { count.aichat++; continue; }
-        if (OPT.removeMemberPromo && MEMBER_PROMO.indexOf(n) >= 0) { count.member++; continue; }
-        if (OPT.removeHomeOperation && HOME_PROMO.indexOf(n) >= 0) { count.home++; continue; }
-        kept.push(it);
-      }
-      root.activities = kept;
+      root.activities = filterList(root.activities);
     }
   }
 
@@ -163,6 +185,11 @@ try {
     }
   }
 
+  // 排查：活动位这条命中了，但一条推广都没删 —— 说明当前 App 版本的结构 / 字段名和 7.63.4 不一样，把原文打出来
+  if (OPT.debugDump && /\/v1\/activity/.test(url) && (count.aichat + count.member + count.home + count.a08) === 0) {
+    console.log('[caiyun][dump] ' + url + ' → ' + String($response.body).slice(0, 900));
+  }
+
   if (OPT.log) {
     console.log('[caiyun] 会员卡=' + count.member + ' 运营位=' + count.home + ' 小助手=' + count.aichat +
                 ' A08清空=' + count.a08 +
@@ -174,73 +201,3 @@ try {
 } catch (e) {
   $done({});   // 解析失败原样放过，避免页面异常
 }
- */
-var huihui = {}, url = $request.url, headers = ObjectKeys2LowerCase($request.headers);
-const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2ZXJzaW9uIjoxLCJ1c2VyX2lkIjoiNWY1YmZjNTdkMmM2ODkwMDE0ZTI2YmI4Iiwic3ZpcF9leHBpcmVkX2F0IjoxNzA1MzMxMTY2LjQxNjc3MSwidmlwX2V4cGlyZWRfYXQiOjB9.h_Cem89QarTXxVX9Z_Wt-Mak6ZHAjAJqgv3hEY6wpps';
-if (url.includes("/v2/user")) {
-    let obj = JSON.parse($response.body);
-    Object.assign(obj.result, {is_vip: true, svip_expired_at: 3742732800, vip_type: "s"});
-    huihui.body = JSON.stringify(obj)
-} else if (/v1\/(satellite|nafp\/origin_images)/.test(url)) {
-    huihui.headers = {...headers, 'device-token': token};
-    if (compareVersions(headers['app-version'], '7.19.0') > 0) {
-        huihui.headers['authorization'] = `Bearer ${token}`;
-    }
-} else if (url.includes('v1/activity')) {
-    const body = compareVersions(headers['app-version'], '7.20.0') < 0 ? '{"status":"ok","activities":[{"items":[{}]}]}' : '{"status":"ok","activities":[]}';
-    huihui.body = body;
-} else if (url.includes('/user_detail')) {
-    const obj = JSON.parse($response.body);
-    Object.assign(obj.vip_info.svip, {is_auto_renewal: true, expires_time: '3742732800'});
-    huihui.body = JSON.stringify(obj)
-} else if (url.includes('starplucker.cyapi.cn/v3/')) {
-    if (!url.includes('starplucker.cyapi.cn/v3/favorite_places')) {
-        headers['authorization'] = `Bearer ${token}`;
-        huihui.headers = headers;
-    }
-}
-
-// 轮播
-if (url.includes('/operation/banners')) {
-    huihui.body = `{"data": [{"avatar": "https://cdn-w.caiyunapp.com/p/app/operation/prod/banner/668502d5c3a2362582a2a5da/d9f198473e7f387d13ea892719959ddb.jpg","url": "https://cdn-w.caiyunapp.com/p/app/operation/prod/article/66850143c3a2362582a2a5d9/index.html","title": "暴雨来袭，这些避险“秘籍”你学会了吗？","banner_type": "article"}],"interval": 5000}`
-}
-// 宫格
-if (url.includes('/operation/features')) {
-    //const obj = JSON.parse($response.body);
-    //obj.data = obj?.data.filter(item => item?.title !== '水汽之旅' && item?.title !== '生活指数');
-    huihui.body = `{"data":[{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/66a881fbd428d25287131ed0/7c0bc08d8bde602523220d05c3a1f148.png","url":"https://h5.caiyunapp.com/calender","title":"万年历","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/665579a9a16f650e019e41b0/37f5cb7e2e4bd46fe5162e8adf8cd9ff.png","url":"cy://page_driving_weather","title":"驾驶天气","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/6556d0853aad9a16ec615563/f3d65d4e56a01de218d51bd57f236a03.png","url":"cy://page_cycling_weather","title":"骑行天气","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/64100001aa27c7a808e3d3fd/f0377e1e49e60a2dd4d19a095c3273be.png","url":"cy://page_index_fish","title":"钓鱼指数","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/642555ed55a01b072a6db687/ee2c1efe31ba36445779ae940c5c6901.png","url":"cy://page_index_clothing","title":"穿衣指数","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/668cf839367625ff6748e635/3e2f27c8642a8e1a49f9619878194845.png","url":"cy://page_earthquake_view","title":"地震地图","feature_type":"","badge_type":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/66f50b56908a75e646cf76df/1de5a65fc905b2a26c260a377bfa24c2.png","url":"https://h5.caiyunapp.com/mountain-view/list","title":"登山天气","feature_type":"","badge_type":"","badge":""},{"avatar":"https://cdn-w.caiyunapp.com/p/app/operation/prod/feature/66f50fdb908a75e646cf76e1/a57e9c6400ab6c407d565e354d3347a8.png","url":"cy://page_tide_view","title":"60天潮汐","feature_type":"","badge_type":""}]}`
-}
-// 官方活动
-if (url.includes('starplucker.cyapi.cn/v3/campaigns')) {
-    huihui.body = `{"campaigns": []}`
-}
-//瀑布流
-if (url.includes('/operation/feeds')) {
-    const obj = JSON.parse($response.body);
-    obj.data = obj?.data.filter(item => item?.category_name == '文章');
-    huihui.body = JSON.stringify(obj)
-}
-$done(huihui);
-
-function compareVersions(t,r){"string"!=typeof t&&(t="0"),"string"!=typeof r&&(r="0");const e=t.split(".").map(Number),n=r.split(".").map(Number);for(let t=0;t<Math.max(e.length,n.length);t++){const r=e[t]||0,i=n[t]||0;if(r>i)return 1;if(r<i)return-1}return 0}
-function ObjectKeys2LowerCase(obj){return Object.fromEntries(Object.entries(obj).map(([k,v])=>[k.toLowerCase(),v]))};
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2ZXJzaW9uIjoxLCJ1c2VyX2lkIjoiNWY1YmZjNTdkMmM2ODkwMDE0ZTI2YmI4Iiwic3ZpcF9leHBpcmVkX2F0IjoxNzA1MzMxMTY2LjQxNjc3MSwidmlwX2V4cGlyZWRfYXQiOjB9.h_Cem89QarTXxVX9Z_Wt-Mak6ZHAjAJqgv3hEY6wppslet //eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2ZXJzaW9uIjoxLCJ1c2VyX2lkIjoiNWY1YmZjNTdkMmM2ODkwMDE0ZTI2YmI4Iiwic3ZpcF9leHBpcmVkX2F0IjoxNjc0MjI3MTY2LjQxNjc3MSwidmlwX2V4cGlyZWRfYXQiOjB9.wbgfCRp3W9zEvzEYsiWxerta4G-d-b0qlYCcilevOKY
