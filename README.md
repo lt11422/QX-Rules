@@ -38,6 +38,8 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 - 2026-12-27 按界面反馈清空推广位：`CaiYun/caiyun-extra.js` 让 `/v3/operation/features` 返回 `{"data":[]}`（工具箱/宫格整块消失），`/v1/activity` 严格返回 `{"status":"ok","activities":[]}`（清掉 A03 底栏小助手 `aichat`、C01 会员引导卡等全部活动位，避免上游旧版分支的 `[{"items":[{}]}]` 留空位）。
 - 2026-12-27 抓包补强：`[filter_local]` 整域拦 `ad.cyapi.cn`（挡掉 `ad.cyapi.cn/v2/log` 上报）；`cypage` 弹窗改为整段 `reject-dict`，清掉「27年元旦限时特惠」「W08会员过期提醒弹窗」等漏网推广弹窗。
 
+- 2026-12-27 第二份抓包：拦截「奖励计划 → 分享得SVIP」的 `h5.caiyunapp.com/invite-reward` 页面、`biz.cyapi.cn/api/v1/invitation_campaign/*` 与相关易盾/Sentry 风控上报。
+
 （原自写去广告版 `caiyun-ad-clean.js` 已删除，其精准删卡位、`keepFeatureTitles` 等设计不再生效。）
 
 ---
