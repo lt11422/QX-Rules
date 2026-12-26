@@ -30,8 +30,6 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 
 去掉了：会员引导卡（guide_svip / invite_svip）、首页运营大图、AI 语音推广、底栏「小助手」页签、图片/地图页 AD 卡位（AD20~AD32）、会员过期弹窗、消息中心广告、发现页轮播与官方活动、工具箱入口、发现页信息流。
 
-做不到：不碰天气本体、雷达图、地图瓦片、证书校验（拦了会白屏）。
-
 ---
 
 ## 三、淘宝
