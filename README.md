@@ -35,6 +35,7 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 - `/v1/activity` 回空 activities（含小助手、首页运营位、AI 语音推广等）；`/v3/config`、`/v3/operation/features`、`/v3/campaigns`、`/v3/operation/feeds` 由脚本处理。
 - `/v2/user`、`/user_detail` 伪造会员状态；卫星云图/48 小时预报等注入 header，`starplucker.cyapi.cn/v3/` 注入脚本内置的 Bearer token —— 这些不是去广告，属于伪造会员/借用他人 token，请自行评估风险；要稳妥使用请开会员。
 
+- 2026-12-27 按界面反馈清空「我的 → 工具箱」/ 发现页宫格：`/v3/operation/features` 改由 `CaiYun/caiyun-extra.js` 返回 `{"data":[]}`（不再显示上游脚本固定的 8 个入口）。
 - 2026-12-27 抓包补强：`[filter_local]` 整域拦 `ad.cyapi.cn`（挡掉 `ad.cyapi.cn/v2/log` 上报）；`cypage` 弹窗改为整段 `reject-dict`，清掉「27年元旦限时特惠」「W08会员过期提醒弹窗」等漏网推广弹窗。
 
 （原自写去广告版 `caiyun-ad-clean.js` 已删除，其精准删卡位、`keepFeatureTitles` 等设计不再生效。）
