@@ -50,16 +50,41 @@ if (url.includes('/operation/features')) {
   } catch (e) {
     // 响应不是合法 JSON 时保持原样，不影响 App
   }
+} else if (url.includes('/v3/config')) {
+  // starplucker v3/config：删搜索推荐与广告卡片排序（Axx/C01），保留其余配置
+  // 参考 Zeaphyou/Surge CaiyunWeather 模块（字段来源 RuCu6 等）
+  try {
+    var obj = JSON.parse($response.body);
+    if (obj && typeof obj === 'object') {
+      delete obj.search_suggestions;
+      ['pic_page_card_orders', 'map_page_card_orders'].forEach(function (k) {
+        if (Array.isArray(obj[k])) {
+          obj[k] = obj[k].filter(function (it) {
+            var n = it && typeof it === 'object' ? String(it.name || '') : '';
+            return !/^(A[0-9]+|C01)([^a-zA-Z0-9]|$)/.test(n);
+          });
+        }
+      });
+    }
+    huihui.body = JSON.stringify(obj);
+  } catch (e) {}
 } else if (url.includes('/v1/activity')) {
-  // wrapper.cyapi.cn：按 name 精确删，保留功能项与以后新增的卡片
+  // wrapper.cyapi.cn：按 name 精确删；A03 底栏项是 activities 顶层 type=tabbar，
+  // 需把 feature 置 false 才能去掉小助手（参考 Zeaphyou/Surge 模块）
   try {
     var obj = JSON.parse($response.body);
     if (obj && Array.isArray(obj.activities)) {
+      obj.activities = stripPromo(obj.activities);
       obj.activities.forEach(function (group) {
+        if (group && group.type === 'tabbar' && group.feature) group.feature = false;
         if (group && Array.isArray(group.items)) {
-          group.items = stripPromo(group.items);
+          group.items = stripPromo(group.items).map(function (it) {
+            if (it && it.type === 'tabbar' && it.feature) it.feature = false;
+            return it;
+          });
         }
       });
+      if (/[?&]type_id=A03(&|$)/.test(url) && obj.interval) obj.interval = 2592000;
     }
     huihui.body = JSON.stringify(obj);
   } catch (e) {
