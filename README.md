@@ -35,7 +35,7 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/CaiYun.qx.conf
 - `/v1/activity` 回空 activities（含小助手、首页运营位、AI 语音推广等）；`/v3/config`、`/v3/operation/features`、`/v3/campaigns`、`/v3/operation/feeds` 由脚本处理。
 - `/v2/user`、`/user_detail` 伪造会员状态；卫星云图/48 小时预报等注入 header，`starplucker.cyapi.cn/v3/` 注入脚本内置的 Bearer token —— 这些不是去广告，属于伪造会员/借用他人 token，请自行评估风险；要稳妥使用请开会员。
 
-- 2026-12-27 按界面反馈清空推广位：`CaiYun/caiyun-extra.js` 让 `/v3/operation/features` 返回 `{"data":[]}`（工具箱/宫格整块消失），`/v1/activity` 严格返回 `{"status":"ok","activities":[]}`（清掉 A03 底栏小助手 `aichat`、C01 会员引导卡等全部活动位，避免上游旧版分支的 `[{"items":[{}]}]` 留空位）。
+- 2026-12-27 按界面反馈清空推广位：`CaiYun/caiyun-extra.js` 让 `/v3/operation/features` 返回 `{"data":[]}`（工具箱/宫格整块消失），`/v1/activity` 改为按 `name` 精确删 `guide_svip`、`invite_svip`、`operational`、`operational_show`、`aivoice`、`aichat`（保留 A02 快捷入口、`rainfall_fcst` 降雨预报卡及以后新增的功能卡片；如需连会员身份小标 `identity_tag` 一起删，在脚本名单里加一行即可）。
 - 2026-12-27 抓包补强：`[filter_local]` 整域拦 `ad.cyapi.cn`（挡掉 `ad.cyapi.cn/v2/log` 上报）；`cypage` 弹窗改为整段 `reject-dict`，清掉「27年元旦限时特惠」「W08会员过期提醒弹窗」等漏网推广弹窗。
 
 - 2026-12-27 第二份抓包：拦截「奖励计划 → 分享得SVIP」的 `h5.caiyunapp.com/invite-reward` 页面、`biz.cyapi.cn/api/v1/invitation_campaign/*` 与相关易盾/Sentry 风控上报。
