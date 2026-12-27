@@ -13,6 +13,8 @@
 | 京东 | `JDPure.qx.conf` | 重写 → 引用 | `JD/JDPure.homekeep.js` + 上游 v20 |
 | 什么值得买 | `SMZDM.qx.conf` | 重写 → 引用 | `SMZDM/smzdm-feed-ad-clean.js` |
 | 拼多多 | `PDDPure.qx.conf` + `PDDPure.qx.filter.conf` | 重写 / 分流 → 引用 | `PDD/PDDPure.homekeep.js` + 上游 v13 |
+| 中国联通 | `Unicom.qx.conf` | 重写 → 引用 | 本仓 Loon-Rules `Unicom/` 脚本 |
+| 12306 | `12306.qx.conf` | 重写 → 引用 | 本仓 Loon-Rules `12306/12306.js` |
 | 高德地图 | `AmapPure.qx.conf` | 重写 → 引用 | 上游 `Amap/AmapPure.v6.js` |
 
 自己写的 3 个脚本（JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；彩云天气的 `CaiYun/caiyun.js` 为原样搬运自 wf021325/qx；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
@@ -146,3 +148,9 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 - 2026-12-27：彩云天气合并旧脚本 wf021325/qx caiyun.js —— 小助手加跨组兜底 `stripAichat`，工具箱/宫格加白名单 `keepFeatureTitles`，补 `biz.cyapi.cn` 三条可选 reject；同日将上游 `caiyun.js` 原样搬运至 `CaiYun/caiyun.js`，conf 规则与 `[mitm]` 完全对齐上游（18 条重写 + `*.cyapi.cn`），伪造会员状态与注入外部 Bearer token 的行为随之启用
 - 2026-12-18：全部 conf 移到根目录（脚本仍在各自 App 文件夹）；新增高德地图模块；脚本搬入本仓；删掉两份懒人汇总
 - 2026-12-17：建仓，淘宝合并 fmz200 域名层，京东秒送楼层恢复原样
+
+## 更新日志
+
+### 2026-12-28
+- 中国联通重写上线，净化 + 签到凭证抓取（定时签到需手动加任务），由 Surge 模块转换。
+- 12306 重写上线，去开屏广告 + 埋点拦截，开屏脚本自写。
