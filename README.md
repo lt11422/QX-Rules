@@ -151,6 +151,9 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 
 ## 更新日志
 
+### 2026-12-29
+- 什么值得买：删首页年终活动横幅（yixing_banner + theme 换皮），兴趣频道行全删。
+
 ### 2026-12-28
 - 中国联通重写上线，净化 + 签到凭证抓取（定时签到需手动加任务），由 Surge 模块转换。
 - 12306 重写上线，去开屏广告 + 埋点拦截，开屏脚本自写。
