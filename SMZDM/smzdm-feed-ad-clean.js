@@ -1,5 +1,5 @@
 /*
- * 什么值得买 去广告 / 去推广 —— Quantumult X 脚本
+ * 什么值得买 去广告 / 去推广 —— Loon 脚本（由 QX-Rules 版转换，逻辑一致）
  * 依据 2026-12-13 抓包（App v11.2.5 / iOS 27.2.1）真实响应写成
  *
  * 一个脚本管四个接口，按请求地址分流：
@@ -12,7 +12,7 @@
  *   app-api     /util/update        浮窗 / 挂件 / 广告黑名单，以及「AI 小值 / 问AI」入口开关（aizhi_switch_home / _home_float / _uhome）
  *
  * 识别依据（全部来自真实响应）：
- *   信息流广告位 → 元素 adx_template 非空（空壳，promotion_type="33"、cell_type="10001"）
+ *   信息流广告位 → 元素 adx_template 非空（空壳，promotion_type="33"、cell_type="10001"）；首页推荐流广告卡 → model_type="ads"（cell_type="23008"、tag="广告"，2026-12-31 抓包）
  *   焦点图运营位 → component 的 zz_type === "banner"
  *   首页红包     → component 的 zz_type === "hongbao"
  *   好价促销块   → banner_v2 的 cell_type ∈ {35007 神价四宫格, 23003 券 banner, 23021 红包条}
@@ -56,8 +56,8 @@ function isAdItem(o) {
   if (String(o.model_type) === 'ads') return true;
   if (String(o.cell_type) === '23008' && String(o.tag) === '广告') return true;
   if (OPT.removeArticles && String(o.cell_type) === '22001' && String(o.article_channel_name) === '原创') return true;
-  // 搜索结果文章/笔记/视频：cell_type 38010（文章/值友说）、38011（视频），2026-12-31 抓包
-  if (OPT.removeArticles && (String(o.cell_type) === '38010' || String(o.cell_type) === '38011')) return true;
+  // 搜索结果文章/笔记/视频：cell_type 38010（文章/值友说）、38011（视频）、38012（转载/选购指南），2026-12-31 抓包
+  if (OPT.removeArticles && (String(o.cell_type) === '38010' || String(o.cell_type) === '38011' || String(o.cell_type) === '38012')) return true;
   return false;
 }
 
