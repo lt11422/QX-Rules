@@ -51,6 +51,9 @@ function isAdItem(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
   if (o.adx_template && String(o.adx_template).length > 0) return true;
   if (String(o.promotion_type) === '33') return true;
+  // 2026-12-31 首页推荐流新广告卡：model_type="ads"、cell_type="23008"、tag="广告"（一文一图模式 promotion_type="20"）
+  if (String(o.model_type) === 'ads') return true;
+  if (String(o.cell_type) === '23008' && String(o.tag) === '广告') return true;
   return false;
 }
 
