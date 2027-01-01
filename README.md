@@ -18,6 +18,7 @@
 | 中国联通 | `Unicom.qx.conf` | 重写 → 引用 | 本仓 Loon-Rules `Unicom/` 脚本 |
 | 12306 | `12306.qx.conf` | 重写 → 引用 | 本仓 Loon-Rules `12306/12306.js` |
 | 高德地图 | `AmapPure.qx.conf` | 重写 → 引用 | 上游 `Amap/AmapPure.v6.js` |
+| 酷安 | `Coolapk.qx.conf` | 重写 → 引用 | `Coolapk/coolapk.js` |
 
 自己写的 3 个脚本（JDPure.homekeep / smzdm / PDDPure.homekeep）已全部在本仓，conf 里就是本仓地址；彩云天气的 `CaiYun/caiyun.js` 为原样搬运自 wf021325/qx；上游大脚本（JDPure.v20.js、PDDPure.v13.js、AmapPure.v6.js）仍指 Hey-sayiwanna / Surge-Modules，方便跟上更新。
 
@@ -154,6 +155,7 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 ## 更新日志
 
 ### 2027-01-01
+- 新增酷安去广告（Coolapk.qx.conf + Coolapk/coolapk.js）：去开屏、首页信息流赞助卡/值得买/红包卡、详情/评论推广、发现页酷品入口，带参数开关（热搜拦截默认关）；首次启用建议清缓存或重装酷安。
 - 补充：参数开关面板标题显示英文参数名时看不懂，给全部开关补中文说明（`#!arg info` 写清控制什么、关掉会怎样），开关名/默认值/规则未改。
 - 全部 14 个 `.qx.conf` 加资源解析器参数开关（文件头 `#!name/desc/author/version/updated` + `#!arg switch` 按功能分组，行首 `{{{开关}}}` 控制整条规则）：需 QX build 993+ 并开启新版资源解析器，在「可视化」面板调整；默认开启行为不变，原注释可选规则改为默认关闭的开关。规则匹配内容未改，脚本未改。
 
