@@ -149,27 +149,45 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 
 ## 九、更新日志
 
-- 2026-12-27：彩云天气合并旧脚本 wf021325/qx caiyun.js —— 小助手加跨组兜底 `stripAichat`，工具箱/宫格加白名单 `keepFeatureTitles`，补 `biz.cyapi.cn` 三条可选 reject；同日将上游 `caiyun.js` 原样搬运至 `CaiYun/caiyun.js`，conf 规则与 `[mitm]` 完全对齐上游（18 条重写 + `*.cyapi.cn`），伪造会员状态与注入外部 Bearer token 的行为随之启用
-- 2026-12-18：全部 conf 移到根目录（脚本仍在各自 App 文件夹）；新增高德地图模块；脚本搬入本仓；删掉两份懒人汇总
-- 2026-12-17：建仓，淘宝合并 fmz200 域名层，京东秒送楼层恢复原样
-
-## 更新日志
-
 ### 2027-01-02
-- 汽水音乐去广告 v2.0（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，按 2027-01-01 抓包复核）：修视频开屏漏放（旧脚本只过滤 creative_type=1 的图，4 次 dsp/retrieve 里 3 次是 creative_type=2 的视频）并补 ads/retrieve（slot 100）兜底；新增 api.qishui.com/luna/ads/config 脚本摘开屏位（ad_type=1）与 splash_config 广告源（激励视频 ad_type=2 保留）；commerce_info 由整包 reject-200 改为只清「会员3元开通」文案和退订挽留弹窗（整包拦会丢 play_entitlements 免费听时长 / benefit_base 音质 / treasure 金币入口）；feed 广告 slot 过滤扩到 /luna/feed/ 全部接口；media_ads、upsell 改 reject-dict。
+- 汽水音乐去广告 v2.0（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，按 2027-01-01 抓包复核，汽水音乐 15.2.0 / HAR 513 条）：
+  - 修视频开屏漏放：旧脚本只过滤 creative_type=1 的图片开屏，4 次 dsp/retrieve 里 3 次是 creative_type=2 的视频开屏；改为 ad_launch_list 整表清空，图/视频都不放，并补 ads/retrieve（slot 100 备用位）兜底。
+  - 新增 api.qishui.com/luna/ads/config 脚本摘开屏位：ad_unit_configs 只留 ad_type != 1（激励视频 ad_type=2 保留，「看视频领时长」靠它），splash_config 广告源与 dsp_list 清空。
+  - commerce_info 由整包 reject-200 改为脚本只清「会员3元开通」文案和退订挽留弹窗：整包拦会丢 play_entitlements（免费听时长）、benefit_base（音质档位）、treasure（金币入口）。
+  - feed 广告 slot 过滤扩到 /luna/feed/ 全部接口（type=slot / slot_wrapper.slot.type=feed_ads）。
+  - media_ads、upsell 改 reject-dict 回空 JSON，不再 reject-200。
+  - 激励视频链路保留：pangolin-sdk-toutiao*.com、ad.zijieapi.com 强制 direct（通用去广告规则会 reject 穿山甲域名，领时长会加载失败）。
 
 ### 2027-01-01
-- 新增汽水音乐去广告（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，抓包依据）：拦广告下发/会员推广弹窗，清理我的页横幅/会员引导/活动与信息流广告位，带参数开关；首次启用建议卸载重装。
-- 新增酷安去广告（Coolapk.qx.conf + Coolapk/coolapk.js）：去开屏、首页信息流赞助卡/值得买/红包卡、详情/评论推广、发现页酷品入口，带参数开关（热搜拦截默认关）；首次启用建议清缓存或重装酷安。
-- 补充：参数开关面板标题显示英文参数名时看不懂，给全部开关补中文说明（`#!arg info` 写清控制什么、关掉会怎样），开关名/默认值/规则未改。
-- 全部 14 个 `.qx.conf` 加资源解析器参数开关（文件头 `#!name/desc/author/version/updated` + `#!arg switch` 按功能分组，行首 `{{{开关}}}` 控制整条规则）：需 QX build 993+ 并开启新版资源解析器，在「可视化」面板调整；默认开启行为不变，原注释可选规则改为默认关闭的开关。规则匹配内容未改，脚本未改。
+- 新增汽水音乐去广告（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，抓包依据）：拦广告下发/会员推广弹窗，清理我的页横幅/会员引导/活动与信息流广告位，带参数开关；首次启用建议卸载重装。（v1.0 已被 2027-01-02 v2.0 取代）
+- 新增酷安去广告（Coolapk.qx.conf + Coolapk/coolapk.js，自写版替换原 fmz200 引用）：
+  - 首页 indexV8 删赞助卡、值得买/红包卡、图标行（iconLinkGridCard：值得看/热闻/活动/选机中心/AI 等）。
+  - 详情/评论删推广卡与带货商品；发现页删酷品入口；init 删热门搜索/开屏/首页 Tab 配置位。
+  - 带参数开关（feed_detail / home_feed / init_config / page_list 默认开，hot_search 默认关）；首次启用建议清缓存或重装酷安。
+- 参数开关补中文说明：面板标题显示英文参数名看不懂，给全部开关补 `#!arg info`（写清控制什么、关掉会怎样）；开关名/默认值/规则未改。
+- 全部 14 个 `.qx.conf` 加资源解析器参数开关（文件头 `#!name/desc/author/version/updated/homepage` + `#!arg switch` 按功能分组，行首 `{{{开关}}}` 控制整条规则）：需 QX build 993+ 并开启新版资源解析器，在「可视化」面板调整；默认开启行为与原来一致，原注释可选规则改为默认关闭的开关。规则匹配内容未改，脚本未改。
 
 ### 2026-12-31
-- 什么值得买：删首页推荐流新广告卡（model_type=ads / cell_type=23008，一文一图模式），此前只删 adx_template 空壳广告位导致漏删；同日首页推荐流原创文章/笔记全删（cell_type=22001），只留好价商品卡；搜索结果文章/值友说/视频同删（cell_type 38010/38011/38012）；好价详情页活动横幅（签到礼包，other_modul 的 activity_banner）同删。新增京喜（JingXi.qx.conf）、吉象优选（JiXiang.qx.conf）去广告，分开两个。
+- 什么值得买（SMZDM.qx.conf + SMZDM/smzdm-feed-ad-clean.js）：
+  - 首页推荐流删新广告卡（model_type=ads / cell_type=23008，一文一图模式），此前只删 adx_template 空壳广告位导致漏删。
+  - 首页原创文章/笔记全删（cell_type=22001），只留好价商品卡；搜索结果文章/值友说/视频同删（cell_type 38010/38011/38012）。
+  - 好价详情页活动横幅删除（签到礼包，haojia.m.smzdm.com/detail_modul/other_modul 的 activity_banner）。
+- 新增京喜（JingXi.qx.conf）、吉象优选（JiXiang.qx.conf）去广告，分开两个插件。
+  - 吉象首页轮播/推广与商品流共用加密配置接口，整包拦会删商品流，已回退不拦。
 
 ### 2026-12-29
 - 什么值得买：删首页年终活动横幅（yixing_banner + theme 换皮），兴趣频道行全删。
 
 ### 2026-12-28
-- 中国联通重写上线，净化 + 签到凭证抓取（定时签到需手动加任务），由 Surge 模块转换。
-- 12306 重写上线，去开屏广告 + 埋点拦截，开屏脚本自写。
+- 中国联通重写上线（Unicom.qx.conf）：净化 + 签到凭证抓取，由 Surge 模块转换；定时签到需手动加任务。
+- 12306 重写上线（12306.qx.conf）：去开屏广告 + 埋点拦截，开屏脚本自写；首页推广在加密接口里删不掉，推广图拦截会留空白已回退。
+
+### 2026-12-27
+- 彩云天气合并旧脚本 wf021325/qx caiyun.js：小助手加跨组兜底 `stripAichat`，工具箱/宫格加白名单 `keepFeatureTitles`，补 `biz.cyapi.cn` 三条可选 reject。
+- 同日将上游 `caiyun.js` 原样搬运至 `CaiYun/caiyun.js`，conf 规则与 `[mitm]` 完全对齐上游（18 条重写 + `*.cyapi.cn`）。
+
+### 2026-12-18
+- 全部 conf 移到根目录（脚本仍在各自 App 文件夹）；新增高德地图模块；脚本搬入本仓；删掉两份懒人汇总。
+
+### 2026-12-17
+- 建仓；淘宝合并 fmz200 域名层；京东秒送楼层恢复原样。
