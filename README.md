@@ -155,6 +155,9 @@ https://raw.githubusercontent.com/lt11422/QX-Rules/main/AmapPure.qx.conf
 
 ## 更新日志
 
+### 2027-01-02
+- 汽水音乐去广告 v2.0（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，按 2027-01-01 抓包复核）：修视频开屏漏放（旧脚本只过滤 creative_type=1 的图，4 次 dsp/retrieve 里 3 次是 creative_type=2 的视频）并补 ads/retrieve（slot 100）兜底；新增 api.qishui.com/luna/ads/config 脚本摘开屏位（ad_type=1）与 splash_config 广告源（激励视频 ad_type=2 保留）；commerce_info 由整包 reject-200 改为只清「会员3元开通」文案和退订挽留弹窗（整包拦会丢 play_entitlements 免费听时长 / benefit_base 音质 / treasure 金币入口）；feed 广告 slot 过滤扩到 /luna/feed/ 全部接口；media_ads、upsell 改 reject-dict。
+
 ### 2027-01-01
 - 新增汽水音乐去广告（QiShuiMusic.qx.conf + QiShuiMusic/qishui.js，抓包依据）：拦广告下发/会员推广弹窗，清理我的页横幅/会员引导/活动与信息流广告位，带参数开关；首次启用建议卸载重装。
 - 新增酷安去广告（Coolapk.qx.conf + Coolapk/coolapk.js）：去开屏、首页信息流赞助卡/值得买/红包卡、详情/评论推广、发现页酷品入口，带参数开关（热搜拦截默认关）；首次启用建议清缓存或重装酷安。
